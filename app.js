@@ -316,9 +316,17 @@ async function startCamera() {
   $('#snap').disabled = true; $('#camMsg').textContent = 'Starting camera…';
   if (!navigator.mediaDevices?.getUserMedia) { $('#camMsg').textContent = 'This browser has no camera access. Use Upload a photo.'; return; }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: facing}, width: {ideal: 1920}, height: {ideal: 1440}}, audio: false});
+    // Ask for 60 fps. Most webcams only reach 60 at 720p, so ask for that size too.
+    // If the camera can't do at least 30, try again without the minimum rather than failing.
+    const video = {facingMode: {ideal: facing}, width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 60, min: 30}};
+    try { stream = await navigator.mediaDevices.getUserMedia({video, audio: false}); }
+    catch (err) {
+      if (err?.name !== 'OverconstrainedError') throw err;
+      stream = await navigator.mediaDevices.getUserMedia({video: {...video, frameRate: {ideal: 60}}, audio: false});
+    }
     const v = $('#video'); v.srcObject = stream; await v.play();
-    $('#snap').disabled = false; $('#camMsg').textContent = 'Line the card up inside the frame';
+    const fps = Math.round(stream.getVideoTracks()[0]?.getSettings?.().frameRate || 0);
+    $('#snap').disabled = false; $('#camMsg').textContent = 'Line the card up inside the frame' + (fps ? ` · ${fps} fps` : '');
     const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     $('#flip').hidden = cams.length < 2;
   } catch (err) {
