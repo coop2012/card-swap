@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Swap</title>
+<meta name="description" content="Card Swap: scan, value and trade baseball cards with your friends.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <button class="logo" data-tab="binder" aria-label="Card Swap home">
+    <img src="logo.svg" alt="" width="40" height="40">
+    <b>Card <i>Swap</i></b>
+  </button>
+  <nav class="tabs" role="tablist" id="tabs" hidden></nav>
+  <div class="acts2" id="acts" hidden>
+    <button class="btn scanb" data-act="scan" id="scanTop" aria-label="Scan card"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Scan card</span></button>
+    <button class="btn addb" data-act="add" id="addTop" aria-label="Add card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Add card</span></button>
+    <button class="who" id="whoBtn" aria-haspopup="true" aria-expanded="false"><i id="whoIni">?</i><span id="whoName"></span></button>
+  </div>
+  <div class="menu" id="menu" hidden>
+    <div class="note" id="menuEmail"></div>
+    <button id="signOut">Sign out</button>
+  </div>
+</div></div>
+<section class="band"><div class="wrap" id="hero"><div><h1>Card Swap</h1><p>Loading…</p></div></div></section>
+<main class="wrap" id="main">
+  <div class="banner" id="banner"></div>
+  <section id="view"></section>
+</main>
+<footer><div class="wrap">Values are rough estimates for ungraded cards; check recent sold listings before a big deal. Card Swap never handles money: settle any cash in person, and only trade with people you know.</div></footer>
+
+<dialog id="dlg">
+  <form class="dlg" id="cardForm">
+    <header><h2 id="dlgTitle">Add a card</h2><button type="button" class="x" id="closeX" aria-label="Close">✕</button></header>
+    <button type="button" class="drop" id="photoBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" id="camIco"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <img class="pv" id="pv" alt="Card photo" hidden>
+      <b id="photoHead">Take a photo of the card</b>
+      <span class="note" id="photoMsg">The photo goes on your card.</span>
+    </button>
+    <div class="form">
+      <label class="w">Player<input id="fPlayer" required maxlength="80" autocomplete="off" placeholder="Ken Griffey Jr."></label>
+      <label>Year<input id="fYear" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="1989"></label>
+      <label>Set<input id="fSet" maxlength="80" autocomplete="off" placeholder="Upper Deck"></label>
+      <label>Card number<input id="fNum" maxlength="20" autocomplete="off" placeholder="1"></label>
+      <label>Team<input id="fTeam" maxlength="60" autocomplete="off" placeholder="Mariners"></label>
+      <label>Condition<select id="fCond" style="width:100%"><option>Mint</option><option selected>Near mint</option><option>Excellent</option><option>Good</option><option>Poor</option><option>Graded</option></select></label>
+      <label>Value ($)<input id="fValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <fieldset>
+      <legend>List it</legend>
+      <label class="tog">Open to trades<input type="checkbox" id="fTrade"></label>
+      <label class="tog">For sale<input type="checkbox" id="fSale"></label>
+      <div class="form" id="priceRow"><label class="w">Asking price ($)<input id="fPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Same as value"></label></div>
+    </fieldset>
+    <div class="foot">
+      <button type="button" class="btn del" id="delBtn" hidden>Delete card</button>
+      <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+      <button type="submit" class="btn" id="saveBtn">Save card</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="camDlg" class="cam">
+  <div class="dlg">
+    <header><h2>Scan a card</h2><button type="button" class="x" id="camClose" aria-label="Close camera">✕</button></header>
+    <div class="camwrap">
+      <video id="video" playsinline muted autoplay></video>
+      <img id="shot" alt="Captured card" hidden>
+      <div class="guide" id="guide"></div>
+      <div class="msg" id="camMsg">Line the card up inside the frame</div>
+    </div>
+    <div class="camacts" id="camLive">
+      <label class="btn ghost">Upload a photo<input type="file" id="fileIn" accept="image/*" hidden></label>
+      <button class="shutter" id="snap" aria-label="Take photo" disabled></button>
+      <button class="btn ghost" id="flip">Switch camera</button>
+    </div>
+    <div class="camacts" id="camDone" hidden>
+      <button class="btn ghost" id="retake">Retake</button>
+      <button class="btn" id="usePhoto">Use this photo</button>
+    </div>
+  </div>
+</dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
