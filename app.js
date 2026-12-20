@@ -311,37 +311,60 @@ async function deleteCard() {
 
 /* ---------- Camera ---------- */
 let stream = null, facing = 'environment', shotBlob = null, camFor = null;
+let camTry = 0;
+const camErrors = {
+  NotAllowedError: 'Chrome is blocking the camera for this site. Click the camera icon at the right end of the address bar, choose Allow, then Try again.',
+  SecurityError: 'Chrome is blocking the camera for this site. Click the camera icon at the right end of the address bar, choose Allow, then Try again.',
+  NotFoundError: "No camera was found. Plug in a webcam and Try again, or use Upload a photo.",
+  NotReadableError: 'Your camera is busy. Another app is using it (a screen recorder like Radeon ReLive, Zoom, Teams or the Camera app). Close it, then Try again.',
+  AbortError: 'Your camera is busy or was turned off. Close other apps using it, then Try again.',
+};
+async function getStream() {
+  // Try smooth (60 fps at 720p) first, then simpler requests, so one picky webcam setting never stops the camera.
+  const attempts = [
+    {facingMode: {ideal: facing}, width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 60, min: 30}},
+    {facingMode: {ideal: facing}, width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 60}},
+    true,
+  ];
+  let last;
+  for (const video of attempts) {
+    try { return await navigator.mediaDevices.getUserMedia({video, audio: false}); }
+    catch (err) { last = err; if (['NotAllowedError', 'SecurityError', 'NotFoundError'].includes(err?.name)) break; }
+  }
+  throw last;
+}
 async function startCamera() {
   stopCamera();
-  $('#snap').disabled = true; $('#camMsg').textContent = 'Starting camera…';
-  if (!navigator.mediaDevices?.getUserMedia) { $('#camMsg').textContent = 'This browser has no camera access. Use Upload a photo.'; return; }
+  const my = ++camTry;
+  $('#snap').disabled = true; $('#camRetry').hidden = true; $('#camMsg').textContent = 'Starting camera…';
+  if (!navigator.mediaDevices?.getUserMedia) { $('#camMsg').textContent = "This browser can't use a camera here. Use Upload a photo."; return; }
+  // If Chrome is waiting for permission, say where to click.
+  const nudge = setTimeout(() => { if (my === camTry && !stream) $('#camMsg').textContent = 'Waiting for camera permission. Look for the box at the top-left of Chrome and click Allow.'; }, 2500);
   try {
-    // Ask for 60 fps. Most webcams only reach 60 at 720p, so ask for that size too.
-    // If the camera can't do at least 30, try again without the minimum rather than failing.
-    const video = {facingMode: {ideal: facing}, width: {ideal: 1280}, height: {ideal: 720}, frameRate: {ideal: 60, min: 30}};
-    try { stream = await navigator.mediaDevices.getUserMedia({video, audio: false}); }
-    catch (err) {
-      if (err?.name !== 'OverconstrainedError') throw err;
-      stream = await navigator.mediaDevices.getUserMedia({video: {...video, frameRate: {ideal: 60}}, audio: false});
-    }
+    const s = await getStream();
+    if (my !== camTry || !$('#camDlg').open) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s;
     const v = $('#video'); v.srcObject = stream; await v.play();
     const fps = Math.round(stream.getVideoTracks()[0]?.getSettings?.().frameRate || 0);
     $('#snap').disabled = false; $('#camMsg').textContent = 'Line the card up inside the frame' + (fps ? ` · ${fps} fps` : '');
     const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     $('#flip').hidden = cams.length < 2;
   } catch (err) {
-    $('#camMsg').textContent = err?.name === 'NotAllowedError' ? 'Camera blocked. Allow camera access in your browser, or use Upload a photo.'
-      : err?.name === 'NotFoundError' ? 'No camera found. Use Upload a photo.' : "Couldn't start the camera. Use Upload a photo.";
-  }
+    if (my !== camTry) return;
+    console.warn('Camera error', err);
+    $('#camMsg').textContent = (camErrors[err?.name] || "Couldn't start the camera. Try again, or use Upload a photo.") + (err?.name ? ` (${err.name})` : '');
+    $('#camRetry').hidden = false;
+  } finally { clearTimeout(nudge); }
 }
-function stopCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; }
+function stopCamera() { stream?.getTracks().forEach(t => t.stop()); stream = null; const v = $('#video'); if (v) v.srcObject = null; }
 function openCamera(forId = null) {
   camFor = forId; shotBlob = null;
   $('#shot').hidden = true; $('#video').hidden = false; $('#guide').hidden = false; $('#camLive').hidden = false; $('#camDone').hidden = true;
-  if (!$('#camDlg').open) $('#camDlg').showModal();
+  const d = $('#camDlg');
+  if (!d.open) { try { d.showModal(); } catch { d.show(); } }
   startCamera();
 }
-function closeCamera() { stopCamera(); if ($('#camDlg').open) $('#camDlg').close(); }
+function closeCamera() { camTry++; stopCamera(); if ($('#camDlg').open) $('#camDlg').close(); }
 function showShot(blob) {
   shotBlob = blob; stopCamera();
   const img = $('#shot'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
@@ -426,6 +449,7 @@ $('#photoBtn').addEventListener('click', () => openCamera(S.editing));
 $('#camClose').addEventListener('click', closeCamera);
 $('#camDlg').addEventListener('close', stopCamera);
 $('#snap').addEventListener('click', () => snapPhoto().catch(err => toast(errMsg(err))));
+$('#camRetry').addEventListener('click', startCamera);
 $('#flip').addEventListener('click', () => { facing = facing === 'environment' ? 'user' : 'environment'; startCamera(); });
 $('#retake').addEventListener('click', () => openCamera(camFor));
 $('#fileIn').addEventListener('change', e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) fromFile(f).catch(() => toast("Couldn't open that photo")); });
